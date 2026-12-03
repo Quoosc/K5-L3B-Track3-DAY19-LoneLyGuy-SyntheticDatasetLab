@@ -91,3 +91,5 @@ Mọi số liệu và kết quả nêu trên đều có thể được kiểm ch
    - Kết quả tổng hợp và tập dữ liệu sau lọc: [data/summary.json](data/summary.json), [data/kept.jsonl](data/kept.jsonl), [data/rejected.jsonl](data/rejected.jsonl).
 
 Tất cả các đợt chạy đều ghi nhận `infrastructure_errors: 0`, các con số giữa log thô, file tổng hợp và báo cáo khớp nhau tuyệt đối.
+
+**Bằng chứng bổ sung.** Test kiểm đủ 64/64 cách gán của đề mẫu, với 5 PASS, 59 FAIL và 0 lệch nhãn. Thí nghiệm ghép trên 8 đề có 0/24 PASS với prompt gốc và 2/24 PASS với prompt tự kiểm. Xem [bảng và lệnh tái lập](README.md), [log đối chứng](runs/prompt_baseline/raw.jsonl) và [log tự kiểm](runs/prompt_selfcheck/raw.jsonl). Codex hỗ trợ bổ sung test, triển khai và chạy thí nghiệm, tính lại số liệu và cập nhật chứng cứ kỹ thuật.

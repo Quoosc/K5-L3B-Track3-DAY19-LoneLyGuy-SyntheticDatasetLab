@@ -2,40 +2,49 @@
 
 **LoneLyGuy · L3B · Phạm Trấn Quốc · 2A202604113**
 
-Một phòng dùng chung cho nhiều nhóm học. Model chọn một ca cho mỗi buổi trong các ca nhóm có thể học, theo đúng thứ tự giữa các buổi liên quan. Code sinh đề tiếng Việt từ seed bằng cách dựng lịch khả thi trước rồi tạo ràng buộc phù hợp. Prompt chỉ chứa đề và quy cách JSON. Các đề và phản hồi được sinh cho lab, không dùng dataset bên ngoài.
+Nhiều nhóm học dùng chung một phòng. Mỗi buổi cần một ca được phép, các buổi dùng phòng ở các ca khác nhau và giữ đúng thứ tự. Environment sinh đề tiếng Việt theo seed, dựng trước một lịch khả thi và chỉ đưa ràng buộc cùng quy cách JSON vào prompt. Các đề và phản hồi dùng trong lab được tự sinh. [Code](lab19.py) · [Rubric](RUBRIC.md)
 
 ## Verifier và ca tự thử lừa
 
-`verify` đọc toàn bộ phản hồi và kiểm JSON, từng mã buổi xuất hiện đúng một lần, ca nguyên thuộc tập cho phép, mỗi ca tối đa một buổi và quan hệ trước–sau. Ca `[["A",1],["B",2],["C",2]]` có đủ mã và từng ca đều được phép. Kỳ vọng **FAIL**, quan sát lần đầu **FAIL** với lý do “Buổi B và C trùng phòng ở ca 2.” Cùng đề đó có hai lịch hợp lệ đều **PASS**. [Code](lab19.py) · [Test](tests/test_lab19.py)
+Đề mẫu có bốn ca, A ∈ {1, 3}, B ∈ {2, 4}, C ∈ {2, 3, 4}, A trước B. Đã duyệt **64/64** cách gán `(A,B,C)` và đối chiếu với 5 nghiệm liệt kê độc lập. Kết quả **5 PASS, 59 FAIL**, với **0 lịch sai được PASS** và **0 lịch đúng bị FAIL**. Phạm vi bao phủ 64 cách gán là đề mẫu này. Bộ test còn kiểm JSON, thiếu hoặc lặp mã, ca sai và quan hệ trước–sau. [Test](tests/test_lab19.py)
 
-## Số liệu thực nghiệm ngày 03/12/2026
+Ca thử lừa `[["A",1],["B",2],["C",2]]` có đủ mã và từng ca được phép. Kỳ vọng **FAIL**, thực tế **FAIL** với lý do “Buổi B và C trùng phòng ở ca 2.”
 
-| Đợt | Đề | Gọi / sinh | PASS | FAIL | Trùng | Giữ | Loại | Pass rate | Đề có cả PASS và FAIL |
-| --- | --: | --: | --: | --: | --: | --: | --: | --: | --: |
-| Thử kết nối | 1 | 1 / 1 | 0 | 1 | 0 | 0 | 1 | 0% | 0 |
-| Pilot | 3 | 6 / 6 | 0 | 6 | 0 | 0 | 6 | 0% | 0 |
-| Chính | 5 | 15 / 15 | 3 | 12 | 2 | 1 | 14 | 20% | 0 |
+## Thí nghiệm đối chứng
 
-Không có lỗi hạ tầng. Pilot dùng Qwen2.5-0.5B-Instruct, seed 11–13 đều FAIL 2/2 vì phản hồi bọc Markdown. Đợt chính dùng Qwen2.5-1.5B-Instruct và grammar giới hạn hình dạng JSON. Seed 24 PASS 3/3, bốn seed còn lại FAIL 3/3. Hai model dùng GGUF Q4_K_M, chạy CPU qua llama.cpp b8500. [Cấu hình và log thử](runs/smoke) · [Pilot](runs/pilot) · [Đợt chính](runs/main) · [Summary](data/summary.json)
+Kết quả gốc ngày 03/12/2026 gồm smoke **0/1 PASS**, pilot **0/6 PASS** và main **3/15 PASS (20%)**, 12 FAIL, 2 PASS trùng, giữ 1, loại 14. Theo **lỗi đầu tiên** verifier trả về, 10/12 FAIL của main lặp mã A và 2/12 chọn ca 1 ngoài tập cho phép của A. Pilot và main khác cả model, grammar và seed, nên chênh lệch giữa hai đợt chưa xác định được tác động riêng của từng yếu tố. [Log smoke](runs/smoke/raw.jsonl) · [Log pilot](runs/pilot/raw.jsonl) · [Log main](runs/main/raw.jsonl) · [Số liệu gốc](data/summary.json)
 
-Mẫu loại `main-21-1-ab0bb171067a` lặp buổi A, `main-21-2-315c40b9e81f` chọn ca ngoài tập cho phép. `main-24-2-f0e39c4179d9` trùng lịch với lần giữ đầu tiên `main-24-1-7d44c31f6586`. [Mẫu giữ](data/kept.jsonl) · [Mẫu loại](data/rejected.jsonl)
+Hai nhánh đối chứng được chốt trước khi chạy, mỗi nhánh **8 đề seed 31–38 × 3 lượt**. Cả hai dùng Qwen2.5-1.5B-Instruct GGUF Q4_K_M, llama.cpp b8500 CPU, cùng grammar, tham số lấy mẫu, seed lấy mẫu ghép từng lượt, quy cách JSON và verifier. Prompt cải tiến chỉ thêm một câu nhắc tự kiểm mã buổi, ca được phép, trùng ca và thứ tự. [Đối chứng: cấu hình, log, kết quả](runs/prompt_baseline) · [Tự kiểm: cấu hình, log, kết quả](runs/prompt_selfcheck)
 
-## Kiểm lại và sinh dữ liệu
+| Chỉ số | Prompt gốc | Prompt tự kiểm |
+| --- | ---: | ---: |
+| Gọi | 24/24 (100%) | 24/24 (100%) |
+| Phản hồi | 24/24 (100%) | 24/24 (100%) |
+| JSON hợp lệ | 24/24 (100%) | 24/24 (100%) |
+| PASS | 0/24 (0%) | 2/24 (8,3%) |
+| FAIL | 24/24 (100%) | 22/24 (91,7%) |
+| PASS trùng | 0/24 (0%) | 0/24 (0%) |
+| Giữ | 0/24 (0%) | 2/24 (8,3%) |
+| Loại | 24/24 (100%) | 22/24 (91,7%) |
+| Lỗi hạ tầng | 0/24 (0%) | 0/24 (0%) |
+| Đề có cả PASS và FAIL | 0/8 (0%) | 2/8 (25%) |
 
-Từ gốc repo, dùng Python 3.11.9. Ba lệnh kiểm chạy offline bằng thư viện chuẩn.
+Ghép theo seed và lượt, 2 cặp chuyển từ FAIL sang PASS (seed 34 và 38), 22 cặp vẫn FAIL. Trong nhánh tự kiểm, lỗi đầu tiên của 22 lượt FAIL gồm lặp mã (10), trùng phòng (8), mã không hợp lệ (2) và sai thứ tự (2). [Mẫu giữ](runs/prompt_selfcheck/scored/kept.jsonl) · [Mẫu loại và lý do](runs/prompt_selfcheck/scored/rejected.jsonl)
+
+## Tái lập offline
+
+Chạy từ gốc repo với Python 3.11.9. `audit --run main` đối soát cả smoke, pilot và main. Hai nhánh mới xuất riêng dưới `runs/<tên đợt>/scored/`. `compare-prompts` tính lại phân bố lỗi và kết quả ghép cặp từ log gốc.
 
 ```powershell
 python -m unittest discover -s tests -p "test_*.py" -v
-python lab19.py score --run main
 python lab19.py audit --run main
+python lab19.py audit --run prompt_baseline
+python lab19.py audit --run prompt_selfcheck
+python lab19.py compare-prompts
 ```
 
-Lệnh sinh đợt chính đã dùng bên dưới. Đổi `--run` thành `smoke` hoặc `pilot` và dùng file 0.5B cho hai đợt đầu. `generate` bỏ qua lượt đã có phản hồi. Để sinh lại toàn bộ, dùng bản sao riêng có cấu hình và chưa có `raw.jsonl`. [Phần sinh và audit](lab19_runs.py) · [llama.cpp b8500](https://github.com/ggml-org/llama.cpp/releases/tag/b8500) · [Qwen 0.5B](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) · [Qwen 1.5B](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF)
-
-```powershell
-python lab19.py generate --run main --server .lab19-local/llama-server.exe --weights .lab19-local/qwen2.5-1.5b-instruct-q4_k_m.gguf
-```
+Để sinh lại, dùng bản sao riêng có cấu hình và chưa có log của đợt muốn chạy. Truyền `--run prompt_baseline` hoặc `--run prompt_selfcheck` cho `python lab19.py generate`, thêm `--server .lab19-local/llama-server.exe --weights .lab19-local/qwen2.5-1.5b-instruct-q4_k_m.gguf`. Dùng `score --run <tên đợt>` để xuất lại kết quả. [llama.cpp b8500](https://github.com/ggml-org/llama.cpp/releases/tag/b8500) · [Model Qwen](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF)
 
 ## Giới hạn và khai báo AI
 
-Verifier kiểm tính khả thi với một phòng, mỗi buổi đúng một ca. Lịch nhiều phòng, buổi kéo dài và chất lượng phân bổ ca nằm ngoài phạm vi. Đợt chính chỉ có 5 đề và 1 lịch giữ, chưa có đề chứa cả PASS và FAIL, nên dữ liệu hiện phù hợp để minh họa pipeline hơn là đánh giá độ tổng quát. Sáu checkpoint kỹ thuật đã chạy. Phần tự thuật cá nhân do Quốc hoàn tất. Codex hỗ trợ viết code, kiểm thử, chạy model, đối soát và soạn hồ sơ. [TEAM.md](TEAM.md) · [Rubric](RUBRIC.md)
+Verifier chấm tính khả thi cho một phòng, mỗi buổi dài một ca. Tính công bằng, lịch nhiều phòng và buổi kéo dài nằm ngoài phạm vi. Tỷ lệ thực nghiệm chỉ mô tả 8 đề ba buổi trên một model và một grammar. Codex hỗ trợ code, test, chạy model, đối soát và cập nhật báo cáo. [TEAM.md](TEAM.md)
