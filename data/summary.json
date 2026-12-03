@@ -1,0 +1,116 @@
+{
+  "smoke": {
+    "tasks_configured": 1,
+    "tasks_called": 1,
+    "tasks_with_responses": 1,
+    "tasks_with_pass_and_fail": 0,
+    "calls": 1,
+    "responses": 1,
+    "infrastructure_errors": 0,
+    "pass": 0,
+    "fail": 1,
+    "duplicates": 0,
+    "kept": 0,
+    "rejected": 1,
+    "pass_rate": 0.0,
+    "by_seed": [
+      {
+        "seed": 1,
+        "pass": 0,
+        "fail": 1,
+        "duplicates": 0,
+        "infrastructure_errors": 0
+      }
+    ]
+  },
+  "pilot": {
+    "tasks_configured": 3,
+    "tasks_called": 3,
+    "tasks_with_responses": 3,
+    "tasks_with_pass_and_fail": 0,
+    "calls": 6,
+    "responses": 6,
+    "infrastructure_errors": 0,
+    "pass": 0,
+    "fail": 6,
+    "duplicates": 0,
+    "kept": 0,
+    "rejected": 6,
+    "pass_rate": 0.0,
+    "by_seed": [
+      {
+        "seed": 11,
+        "pass": 0,
+        "fail": 2,
+        "duplicates": 0,
+        "infrastructure_errors": 0
+      },
+      {
+        "seed": 12,
+        "pass": 0,
+        "fail": 2,
+        "duplicates": 0,
+        "infrastructure_errors": 0
+      },
+      {
+        "seed": 13,
+        "pass": 0,
+        "fail": 2,
+        "duplicates": 0,
+        "infrastructure_errors": 0
+      }
+    ]
+  },
+  "main": {
+    "tasks_configured": 5,
+    "tasks_called": 5,
+    "tasks_with_responses": 5,
+    "tasks_with_pass_and_fail": 0,
+    "calls": 15,
+    "responses": 15,
+    "infrastructure_errors": 0,
+    "pass": 3,
+    "fail": 12,
+    "duplicates": 2,
+    "kept": 1,
+    "rejected": 14,
+    "pass_rate": 0.2,
+    "by_seed": [
+      {
+        "seed": 21,
+        "pass": 0,
+        "fail": 3,
+        "duplicates": 0,
+        "infrastructure_errors": 0
+      },
+      {
+        "seed": 22,
+        "pass": 0,
+        "fail": 3,
+        "duplicates": 0,
+        "infrastructure_errors": 0
+      },
+      {
+        "seed": 23,
+        "pass": 0,
+        "fail": 3,
+        "duplicates": 0,
+        "infrastructure_errors": 0
+      },
+      {
+        "seed": 24,
+        "pass": 3,
+        "fail": 0,
+        "duplicates": 2,
+        "infrastructure_errors": 0
+      },
+      {
+        "seed": 25,
+        "pass": 0,
+        "fail": 3,
+        "duplicates": 0,
+        "infrastructure_errors": 0
+      }
+    ]
+  }
+}
