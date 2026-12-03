@@ -84,7 +84,7 @@ Trải nghiệm thực hành Lab 19 giúp tôi hiểu sâu sắc giá trị củ
 
 Mọi số liệu và kết quả nêu trên đều có thể được kiểm chứng độc lập, hoàn toàn offline bằng thư viện chuẩn của Python 3.11.9 ngay tại thư mục gốc của repository:
 
-1. **Kiểm thử đơn vị ([tests/test_lab19.py](tests/test_lab19.py)):** Chạy `python -m unittest discover -s tests -p "test_*.py" -v` — toàn bộ **9/9** ca kiểm thử đều đạt trạng thái `OK` (bao gồm kiểm tra JSON sai định dạng, thiếu/lặp mã buổi, ca ngoài tập cho phép, vi phạm thứ tự trước–sau, ca thử lừa trùng phòng, khả năng chấp nhận nhiều lịch hợp lệ và cơ chế đếm trùng lặp).
+1. **Kiểm thử đơn vị ([tests/test_lab19.py](tests/test_lab19.py)):** Chạy `python -m unittest discover -s tests -p "test_*.py" -v` — bản ban đầu đạt **9/9** ca kiểm thử. Sau khi bổ sung kiểm tra 64 cách gán ca, lời nhắc tự kiểm và chỉ số JSON hợp lệ, bản nộp hiện tại đạt **12/12** (bao gồm kiểm tra JSON sai định dạng, thiếu/lặp mã buổi, ca ngoài tập cho phép, vi phạm thứ tự trước–sau, ca thử lừa trùng phòng, khả năng chấp nhận nhiều lịch hợp lệ và cơ chế đếm trùng lặp).
 2. **Chấm điểm và đối soát tự động:** Chạy `python lab19.py score --run main` (trả về `SCORE OK main`) và `python lab19.py audit --run main` (trả về `AUDIT OK main`) để tính lại trực tiếp số lượt sinh, giữ và loại từ các tệp log gốc.
 3. **Tệp dữ liệu và log đối chiếu:**
    - Log thô các đợt chạy: [runs/smoke](runs/smoke), [runs/pilot/raw.jsonl](runs/pilot/raw.jsonl), [runs/main/raw.jsonl](runs/main/raw.jsonl).

@@ -47,4 +47,4 @@ python lab19.py compare-prompts
 
 ## Giới hạn và khai báo AI
 
-Verifier chấm tính khả thi cho một phòng, mỗi buổi dài một ca. Tính công bằng, lịch nhiều phòng và buổi kéo dài nằm ngoài phạm vi. Tỷ lệ thực nghiệm chỉ mô tả 8 đề ba buổi trên một model và một grammar. Codex hỗ trợ code, test, chạy model, đối soát và cập nhật báo cáo. [TEAM.md](TEAM.md)
+Verifier chấm tính khả thi cho một phòng, mỗi buổi dài một ca. Tính công bằng, lịch nhiều phòng và buổi kéo dài nằm ngoài phạm vi. Ở đợt chính, cả 3 lượt PASS đều cho cùng một lịch ở seed 24. Sau khi lọc, **4/5 đề không có lịch nào được giữ**. Dataset minh họa được cách chấm và lọc, nhưng một lịch giữ lại chưa đủ để đánh giá khả năng xếp lịch trên đề mới. Thí nghiệm đối chứng riêng chỉ bao phủ 8 đề ba buổi trên một model và một grammar. Codex hỗ trợ code, test, chạy model, đối soát và cập nhật báo cáo. [TEAM.md](TEAM.md)
