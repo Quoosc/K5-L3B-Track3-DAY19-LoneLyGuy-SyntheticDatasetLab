@@ -1,0 +1,85 @@
+{
+  "prompt_baseline": {
+    "tasks_configured": 8,
+    "tasks_called": 8,
+    "tasks_with_responses": 8,
+    "tasks_with_pass_and_fail": 0,
+    "calls": 24,
+    "responses": 24,
+    "infrastructure_errors": 0,
+    "pass": 0,
+    "fail": 24,
+    "duplicates": 0,
+    "kept": 0,
+    "rejected": 24,
+    "pass_rate": 0.0,
+    "by_seed": [
+      {
+        "seed": 31,
+        "pass": 0,
+        "fail": 3,
+        "duplicates": 0,
+        "infrastructure_errors": 0
+      },
+      {
+        "seed": 32,
+        "pass": 0,
+        "fail": 3,
+        "duplicates": 0,
+        "infrastructure_errors": 0
+      },
+      {
+        "seed": 33,
+        "pass": 0,
+        "fail": 3,
+        "duplicates": 0,
+        "infrastructure_errors": 0
+      },
+      {
+        "seed": 34,
+        "pass": 0,
+        "fail": 3,
+        "duplicates": 0,
+        "infrastructure_errors": 0
+      },
+      {
+        "seed": 35,
+        "pass": 0,
+        "fail": 3,
+        "duplicates": 0,
+        "infrastructure_errors": 0
+      },
+      {
+        "seed": 36,
+        "pass": 0,
+        "fail": 3,
+        "duplicates": 0,
+        "infrastructure_errors": 0
+      },
+      {
+        "seed": 37,
+        "pass": 0,
+        "fail": 3,
+        "duplicates": 0,
+        "infrastructure_errors": 0
+      },
+      {
+        "seed": 38,
+        "pass": 0,
+        "fail": 3,
+        "duplicates": 0,
+        "infrastructure_errors": 0
+      }
+    ],
+    "json_valid": 24,
+    "json_valid_rate": 1.0,
+    "first_fail_reasons": {
+      "Buổi A và B trùng phòng ở ca 1.": 4,
+      "Buổi A và C trùng phòng ở ca 1.": 1,
+      "Buổi B và C trùng phòng ở ca 3.": 2,
+      "Lặp mã buổi A.": 14,
+      "Mã buổi ở cặp 1 không hợp lệ.": 2,
+      "Ca 3 không thuộc tập cho phép của buổi C.": 1
+    }
+  }
+}

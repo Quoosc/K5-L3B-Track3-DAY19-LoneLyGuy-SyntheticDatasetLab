@@ -277,7 +277,7 @@ def score_or_audit(run, audit):
         else:
             write_text(path, "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in expected))
     print(f"{'AUDIT OK' if audit else 'SCORE OK'} {run}")
-    print(json.dumps(exports["summary.json"], ensure_ascii=False))
+    print(json.dumps(exports["summary.json"]))
 
 
 def compare_prompts():
