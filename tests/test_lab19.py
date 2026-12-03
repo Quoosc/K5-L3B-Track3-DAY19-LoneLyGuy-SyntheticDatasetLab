@@ -2,8 +2,8 @@ import json
 from itertools import product
 import unittest
 
-from lab19 import ScheduleEnv, _make_task, make_prompt, verify
-from lab19_runs import RUNS, config_for, model_prompt, summarize, task_for
+from lab19 import SELF_CHECK, SELF_CHECK_PROMPT_VERSION, ScheduleEnv, _make_task, make_prompt, verify
+from lab19_runs import RUNS, config_for, is_valid_json, model_prompt, summarize, task_for
 
 
 EXAMPLE = {
@@ -11,9 +11,23 @@ EXAMPLE = {
     "allowed": {"A": [1, 3], "B": [2, 4], "C": [2, 3, 4]},
     "before": [["A", "B"]],
 }
+EXPECTED_EXAMPLE_SCHEDULES = {(1, 2, 3), (1, 2, 4), (1, 4, 2), (1, 4, 3), (3, 4, 2)}
 
 
 class VerifierTests(unittest.TestCase):
+    def test_all_64_example_assignments_against_five_known_solutions(self):
+        cases = list(product(range(1, 5), repeat=3))
+        self.assertEqual(len(cases), 64)
+        counts = {"PASS": 0, "FAIL": 0}
+        for slots in cases:
+            output = json.dumps(list(zip("ABC", slots)))
+            expected = "PASS" if slots in EXPECTED_EXAMPLE_SCHEDULES else "FAIL"
+            with self.subTest(slots=slots, output=output):
+                label, reason = verify(EXAMPLE, output)
+                counts[label] += 1
+                self.assertEqual(label, expected, reason)
+        self.assertEqual(counts, {"PASS": 5, "FAIL": 59})
+
     def test_two_distinct_feasible_schedules(self):
         self.assertEqual(verify(EXAMPLE, '[["A",1],["B",2],["C",4]]')[0], "PASS")
         self.assertEqual(verify(EXAMPLE, '[["C",2],["B",4],["A",3]]')[0], "PASS")
@@ -86,10 +100,25 @@ class EnvironmentTests(unittest.TestCase):
                     task, reference = _make_task(seed, config["session_count"], config["precedence_count"])
                     self.assertEqual(verify(task, json.dumps(reference))[0], "PASS")
                     self.assertNotIn("reference", task)
-                    self.assertNotIn(json.dumps(reference), make_prompt(task))
+                    self.assertNotIn(json.dumps(reference), make_prompt(task, config["prompt_version"]))
+
+    def test_selfcheck_adds_only_one_instruction(self):
+        baseline = model_prompt(EXAMPLE)
+        improved = model_prompt(EXAMPLE, SELF_CHECK_PROMPT_VERSION)
+        self.assertEqual(improved.count(SELF_CHECK), 1)
+        self.assertEqual(improved.replace(SELF_CHECK + "\n", ""), baseline)
 
 
 class ScoringTests(unittest.TestCase):
+    def test_valid_json_metric_is_independent_of_schedule_validity(self):
+        for output in ("null", "false", "{}", '[["A",1]]'):
+            with self.subTest(output=output):
+                self.assertTrue(is_valid_json(output))
+                self.assertEqual(verify(EXAMPLE, output)[0], "FAIL")
+        for output in ("", "[", "[NaN]", "[Infinity]", "```json\n[]\n```"):
+            with self.subTest(output=output):
+                self.assertFalse(is_valid_json(output))
+
     def test_duplicate_reordered_pairs_and_infrastructure_are_counted(self):
         config = config_for("smoke")
         config = {**config, "seeds": [3], "trials_per_seed": 5}

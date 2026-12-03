@@ -6,6 +6,11 @@ from copy import deepcopy
 from itertools import combinations
 
 PROMPT_VERSION = "vi-v1"
+SELF_CHECK_PROMPT_VERSION = "vi-v2-selfcheck"
+SELF_CHECK = (
+    "Trước khi xuất JSON, hãy tự kiểm tra lịch: mỗi mã buổi xuất hiện đúng một lần, "
+    "ca của mỗi buổi thuộc tập cho phép, các buổi không trùng ca và mọi quan hệ trước–sau đều đúng."
+)
 VERIFIER_VERSION = "strict-json-v1"
 
 
@@ -95,7 +100,7 @@ def verify(task, output):
     return "PASS", "Lịch thỏa mọi ràng buộc."
 
 
-def make_prompt(task):
+def make_prompt(task, version=PROMPT_VERSION):
     slots = ", ".join(map(str, task["slots"]))
     lines = [
         f"Xếp lịch cho một phòng thực hành có các ca {slots}.",
@@ -106,6 +111,8 @@ def make_prompt(task):
         lines.append(f"- {name}: {', '.join(map(str, allowed))}.")
     for first, second in task["before"]:
         lines.append(f"- Ca của {first} phải nhỏ hơn ca của {second}.")
+    if version == SELF_CHECK_PROMPT_VERSION:
+        lines.append(SELF_CHECK)
     lines.append(
         'Chỉ trả một mảng JSON, mỗi phần tử là ["mã buổi", số ca nguyên]. '
         "Không dùng Markdown và không giải thích."

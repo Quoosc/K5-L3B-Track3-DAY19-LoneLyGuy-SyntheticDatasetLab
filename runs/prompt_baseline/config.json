@@ -1,0 +1,43 @@
+{
+  "run": "prompt_baseline",
+  "run_date_local": "2026-12-03",
+  "model": "Qwen2.5-1.5B-Instruct GGUF Q4_K_M",
+  "model_source": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/tree/91cad51170dc346986eccefdc2dd33a9da36ead9",
+  "weights_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+  "backend": "llama.cpp b8500 Windows x64 CPU, local POST /completion, no chat history",
+  "backend_source": "https://github.com/ggml-org/llama.cpp/releases/tag/b8500",
+  "prompt_version": "vi-v1",
+  "verifier_version": "strict-json-v1",
+  "session_count": 3,
+  "precedence_count": 1,
+  "seeds": [
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38
+  ],
+  "trials_per_seed": 3,
+  "context_size": 1024,
+  "threads": 4,
+  "model_seed_base": 2419000,
+  "sampling": {
+    "n_predict": 96,
+    "temperature": 0.65,
+    "top_k": 40,
+    "top_p": 0.9,
+    "min_p": 0.0,
+    "repeat_penalty": 1.0,
+    "cache_prompt": false,
+    "stream": false,
+    "stop": [
+      "<|im_end|>"
+    ],
+    "grammar": "root ::= ws \"[\" ws (pair (ws \",\" ws pair)*)? ws \"]\"\npair ::= \"[\" ws \"\\\"\" [A-Z0-9]+ \"\\\"\" ws \",\" ws integer ws \"]\"\ninteger ::= \"-\"? (\"0\" | [1-9] [0-9]*)\nws ::= [ \\t\\n\\r]*"
+  },
+  "protocol_locked_at": "2026-12-03T22:20:31+07:00",
+  "protocol": "Paired prompt experiment. Test 8 fresh consecutive task seeds, 3 attempts each. One call per seed/trial per arm, no retries and no early stopping."
+}

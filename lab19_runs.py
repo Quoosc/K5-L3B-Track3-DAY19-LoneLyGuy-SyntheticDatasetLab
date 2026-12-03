@@ -14,10 +14,13 @@ from urllib.error import URLError
 from urllib.request import ProxyHandler, Request, build_opener
 from uuid import uuid4
 
-from lab19 import PROMPT_VERSION, VERIFIER_VERSION, ScheduleEnv, make_prompt, verify
+from lab19 import (PROMPT_VERSION, SELF_CHECK_PROMPT_VERSION, VERIFIER_VERSION,
+                   ScheduleEnv, _invalid_json_constant, make_prompt, verify)
 
 ROOT = Path(__file__).resolve().parent
-RUNS = ("smoke", "pilot", "main")
+ORIGINAL_RUNS = ("smoke", "pilot", "main")
+PROMPT_RUNS = ("prompt_baseline", "prompt_selfcheck")
+RUNS = ORIGINAL_RUNS + PROMPT_RUNS
 HTTP = build_opener(ProxyHandler({}))
 
 
@@ -54,7 +57,7 @@ def run_directory(run):
 
 def config_for(run):
     config = read_json(run_directory(run) / "config.json")
-    if (config["run"] != run or config["prompt_version"] != PROMPT_VERSION
+    if (config["run"] != run or config["prompt_version"] not in (PROMPT_VERSION, SELF_CHECK_PROMPT_VERSION)
             or config["verifier_version"] != VERIFIER_VERSION):
         raise ValueError(f"{run}: config không khớp tên đợt hoặc phiên bản code.")
     return config
@@ -65,8 +68,8 @@ def task_for(config, seed):
     return env.reset(seed)
 
 
-def model_prompt(task):
-    return f"<|im_start|>user\n{make_prompt(task)}<|im_end|>\n<|im_start|>assistant\n"
+def model_prompt(task, version=PROMPT_VERSION):
+    return f"<|im_start|>user\n{make_prompt(task, version)}<|im_end|>\n<|im_start|>assistant\n"
 
 
 def append_attempt(path, record):
@@ -122,23 +125,25 @@ def generate(args):
     config = config_for(args.run)
     path = run_directory(args.run) / "raw.jsonl"
     previous = read_jsonl(path) if path.exists() else []
-    completed = {(row["seed"], row["trial"]) for row in previous if row["status"] == "response"}
+    already_run = {(row["seed"], row["trial"]) for row in previous
+                   if args.run in PROMPT_RUNS or row["status"] == "response"}
     pending = [
         (seed, trial) for seed in config["seeds"]
         for trial in range(1, config["trials_per_seed"] + 1)
-        if (seed, trial) not in completed
+        if (seed, trial) not in already_run
     ]
     if not pending:
-        print(f"{args.run}: đã có phản hồi cho mọi lượt cấu hình.")
+        print(f"{args.run}: mọi lượt cấu hình đã được xử lý.")
         return
 
     with local_server(args, config) as address:
         for seed, trial in pending:
             task = task_for(config, seed)
+            version = config["prompt_version"]
             record = {
                 "attempt_id": f"{args.run}-{seed}-{trial}-{uuid4().hex[:12]}",
                 "task_id": f"{args.run}-{seed}", "seed": seed, "trial": trial,
-                "task": task, "prompt": make_prompt(task), "sent_prompt": model_prompt(task),
+                "task": task, "prompt": make_prompt(task, version), "sent_prompt": model_prompt(task, version),
                 "model": config["model"], "model_seed": config["model_seed_base"] + seed * 100 + trial,
                 "started_at": now(), "output": None,
             }
@@ -160,11 +165,21 @@ def generate(args):
             print(f"{record['attempt_id']} {record['status']}", flush=True)
 
 
+def is_valid_json(output):
+    try:
+        json.loads(output, parse_constant=_invalid_json_constant)
+    except (ValueError, RecursionError):
+        return False
+    return True
+
+
 def summarize(run, config, rows):
     kept, rejected, infrastructure = [], [], []
     labels_by_task = {seed: Counter() for seed in config["seeds"]}
     ids, first_occurrence = set(), {}
     counts = Counter()
+    first_fail_reasons = Counter()
+    version = config["prompt_version"]
 
     for row in rows:
         attempt_id, seed, trial = row["attempt_id"], row["seed"], row["trial"]
@@ -175,7 +190,8 @@ def summarize(run, config, rows):
             raise ValueError(f"{attempt_id}: seed hoặc lượt ngoài config.")
         task = task_for(config, seed)
         if (row["task_id"] != f"{run}-{seed}" or row["task"] != task
-                or row["prompt"] != make_prompt(task) or row["sent_prompt"] != model_prompt(task)
+                or row["prompt"] != make_prompt(task, version)
+                or row["sent_prompt"] != model_prompt(task, version)
                 or row["model"] != config["model"]
                 or row["model_seed"] != config["model_seed_base"] + seed * 100 + trial):
             raise ValueError(f"{attempt_id}: đề, prompt hoặc model khác với config.")
@@ -191,6 +207,10 @@ def summarize(run, config, rows):
         label, reason = verify(task, row["output"])
         counts[label] += 1
         task_counts[label] += 1
+        if run in PROMPT_RUNS:
+            counts["json_valid"] += is_valid_json(row["output"])
+            if label == "FAIL":
+                first_fail_reasons[reason] += 1
         if label == "PASS":
             schedule = sorted(json.loads(row["output"]))
             key = row["task_id"], tuple(map(tuple, schedule))
@@ -225,11 +245,15 @@ def summarize(run, config, rows):
             for seed, t in labels_by_task.items()
         ],
     }
+    if run in PROMPT_RUNS:
+        summary.update(json_valid=counts["json_valid"],
+                       json_valid_rate=counts["json_valid"] / responses if responses else None,
+                       first_fail_reasons=dict(first_fail_reasons))
     return summary, kept, rejected, infrastructure
 
 
 def exports_for(run):
-    phases = RUNS if run == "main" else (run,)
+    phases = ORIGINAL_RUNS if run == "main" else (run,)
     summaries = {}
     for phase in phases:
         summaries[phase], kept, rejected, infrastructure = summarize(
@@ -256,9 +280,38 @@ def score_or_audit(run, audit):
     print(json.dumps(exports["summary.json"], ensure_ascii=False))
 
 
+def compare_prompts():
+    baseline, selfcheck = (config_for(run) for run in PROMPT_RUNS)
+    if (baseline["prompt_version"], selfcheck["prompt_version"]) != (PROMPT_VERSION, SELF_CHECK_PROMPT_VERSION):
+        raise ValueError("Phiên bản prompt không khớp thiết kế thí nghiệm.")
+    arm_keys = {"run", "prompt_version"}
+    if ({k: v for k, v in baseline.items() if k not in arm_keys}
+            != {k: v for k, v in selfcheck.items() if k not in arm_keys}):
+        raise ValueError("Hai cấu hình đối chứng khác nhau ngoài prompt.")
+
+    planned = [(seed, trial) for seed in baseline["seeds"]
+               for trial in range(1, baseline["trials_per_seed"] + 1)]
+    results, observed = {}, []
+    for run, config in zip(PROMPT_RUNS, (baseline, selfcheck)):
+        raw = read_jsonl(run_directory(run) / "raw.jsonl")
+        if [(row["seed"], row["trial"]) for row in raw] != planned:
+            raise ValueError(f"{run}: log phải có đúng một lần gọi cho mỗi lượt đã chốt.")
+        results[run], kept, rejected, _ = summarize(run, config, raw)
+        labels = {row["attempt_id"]: "PASS" for row in kept}
+        labels.update({row["attempt_id"]: row["verifier"] for row in rejected})
+        observed.append([labels.get(row["attempt_id"], "infrastructure_error") for row in raw])
+
+    main_fail_reasons = Counter(row["reason"] for row in exports_for("main")["rejected.jsonl"]
+                                if row["verifier"] == "FAIL")
+    paired = Counter(f"{old}->{new}" for old, new in zip(*observed))
+    print(json.dumps({"main_first_fail_reasons": main_fail_reasons, "runs": results,
+                      "paired_outcomes": paired}, ensure_ascii=True, indent=2))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("compare-prompts")
     for name in ("generate", "score", "audit"):
         command = commands.add_parser(name)
         command.add_argument("--run", required=True, choices=RUNS)
@@ -270,6 +323,8 @@ def main():
     try:
         if args.command == "generate":
             generate(args)
+        elif args.command == "compare-prompts":
+            compare_prompts()
         else:
             score_or_audit(args.run, audit=args.command == "audit")
     except (OSError, RuntimeError, ValueError, KeyError) as error:
